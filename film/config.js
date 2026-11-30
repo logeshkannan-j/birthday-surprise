@@ -26,11 +26,21 @@ export default {
       8: 'Who sent this…? She turns and searches the whole shore.',
       9: 'Behind the tree, he holds his breath – she must not see him.'
     },
-    // what Snowki and he say (cinematic subtitles at the bottom). dur = seconds on screen
+    // the names shown above the subtitles
+    speakers: { snowki: 'Snowki', man: 'Loki' },
+    // what Snowki and Loki say while he kneels with Snowki in his arms (cinematic subtitles at the bottom). dur = seconds on screen
+    // (about 14 characters a second); the lines are placed in scene 5 of js/timeline.js
     dialogue: {
-      snowki1: { who: 'snowki', text: 'It’s you! Hiding behind the tree again? Come and say hi to her!', dur: 3.5 },
-      man1: { who: 'man', text: 'Shh… she mustn’t see me. Tonight is only about her smile.', dur: 3.6 },
-      man2: { who: 'man', text: 'Take this back to her. When the sky lights up, I’ll be right here – behind this tree.', dur: 4.8 }
+      why: { who: 'snowki', text: 'Loki… it’s really you. Why did you come all the way here?', dur: 5.0 },
+      surprise: { who: 'man', text: 'Only to give her a surprise, Snowki.', dur: 3.5 },
+      promise: { who: 'man', text: 'I promised her, long ago, that I would surprise her on every birthday.', dur: 5.9 },
+      leave: { who: 'man', text: 'So this year too, I came. I’ll give her this surprise… and then I’ll leave.', dur: 6.3 },
+      hello: { who: 'snowki', text: 'Won’t you even say hello? Shall I tell her you’re here?', dur: 4.8 },
+      noAsk: { who: 'man', text: 'No. I won’t ask her for anything, and you don’t have to tell her I was here.', dur: 6.3 },
+      hurt: { who: 'man', text: 'She once told me that however hard I tried to make her happy, I only gave her more hurt.', dur: 7.2 },
+      happy: { who: 'man', text: 'So now, seeing her happy is all I want. That is enough for me.', dur: 5.3 },
+      same: { who: 'man', text: 'My heart will always stay the same.', dur: 3.4 },
+      care: { who: 'man', text: 'Please, Snowki… take this to her, and take care of her for me.', dur: 5.3 }
     },
     // the birthday message written into the fireworks. {NAME} becomes the recipient in capitals.
     skyMessage: ['HAPPY BIRTHDAY', '{NAME}'],
@@ -44,10 +54,10 @@ export default {
     mute: 'Sound off', unmute: 'Sound on'
   },
 
-  // seconds per scene (scene 0 waits for the wish). Total ≈ 117 s.
-  // 1 opening · 2 Jessi and Snowki notice him · 3 he steps out, Snowki goes to him · 4 the memory · 5 the conversation
+  // seconds per scene (scene 0 waits for the wish). Total ≈ 166 s.
+  // 1 opening · 2 Jessi and Snowki notice him · 3 he steps out, Snowki goes to him · 4 the memory · 5 the conversation (Snowki and Loki, 65 s)
   // 6 Snowki returns while he hides · 7 he lights the fuse · 8 she searches the shore · 9 Helen stays with Jessi and Snowki; he watches from behind the tree, happy
-  timings: { 1: 12, 2: 10, 3: 13, 4: 10, 5: 16, 6: 12, 7: 14, 8: 9, 9: 21 },
+  timings: { 1: 12, 2: 10, 3: 13, 4: 10, 5: 65, 6: 12, 7: 14, 8: 9, 9: 21 },
 
   // drop an mp3 here to replace the generated score (waves, wind and firework sounds stay)
   music: '/assets/music.mp3',

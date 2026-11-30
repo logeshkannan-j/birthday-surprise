@@ -51,7 +51,7 @@
     opacity: 0; transition: opacity .6s ease; color: #FFF6EC; text-shadow: 0 2px 14px rgba(10, 6, 30, .9), 0 0 3px rgba(10, 6, 30, .9); }
   #say .who { display: block; margin-bottom: 5px; font: 600 clamp(11px, 1.15vw, 13px)/1 "Cormorant Garamond", serif; letter-spacing: .26em; text-transform: uppercase; color: #FFD9A8; opacity: .9; }
   #say[data-who="snowki"] .who { color: #BFDCFF; }
-  #say .q { display: block; font: italic 500 clamp(19px, 2.5vw, 29px)/1.32 "Cormorant Garamond", serif; letter-spacing: .01em; }
+  #say .q { display: block; font: italic 500 clamp(19px, 2.5vw, 29px)/1.32 "Cormorant Garamond", serif; letter-spacing: .01em; text-wrap: balance; }   /* (long lines break evenly, never one lonely word) */
   #say.on { opacity: 1; }
   @media (orientation: portrait) { #say { bottom: calc(4.5vh + 16px); } }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

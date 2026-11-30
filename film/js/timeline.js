@@ -31,10 +31,24 @@ export function buildTimeline(cfg) {
   // ---- 4  The memory: years ago, at the seaside at golden hour, he gives Snowki to her (the #mem canvas over the scene)
   scenes.push({ n: 4, dur: d[4], tod: [1.76, 1.76], sub: [[1.4, sub(4), 4.2]],
     cam: [K(0, 'meet', { z: 2.5, lens: 0.88 }), K(d[4], 'meet', { z: 2.7, lens: 0.88 })], focus: 'boy', aper: 2.6, ev: [[0, 'memOn'], [d[4] - 1.3, 'memOff']] });
-  // ---- 5  He kneels and cradles Snowki; they talk (subtitles); Jessi sits nearby
+  // ---- 5  He kneels and cradles Snowki; they talk (subtitles, lines in config.js: why → surprise → promise → leave → hello → noAsk
+  //          → hurt → happy → same → care); Jessi sits nearby. The camera answers each speaker (Snowki close-ups for his two questions,
+  //          then slowly closer on Loki as he says what he really feels, and a small pull-back on his last line).
+  //          Snowki listens with a soft face and a worried one (snFeel); Loki looks down at "more hurt" and smiles gently at "enough for me".
   scenes.push({ n: 5, dur: d[5], tod: [1.76, 1.78], sub: [],
-    cam: [K(0, 'meet', { z: 2.7, lens: 0.88, e: 'inOutSine' }), K(2.9, 'meetUp', { z: 2.9, lens: 0.92, e: 'inOutSine' }), K(d[5], 'meetUp', { z: 3.1, lens: 0.92 })], focus: 'boy', aper: 2.6,
-    ev: [[0.3, 'boyKneel'], [1.2, 'boyReach'], [2.8, 'boyHold'], [3.3, 'say', 'snowki1'], [7.2, 'say', 'man1'], [11.0, 'say', 'man2'], [15.2, 'boyLookHelen']] });
+    cam: [K(0, 'meet', { z: 2.7, lens: 0.88, e: 'inOutSine' }), K(2.9, 'meetUp', { z: 2.9, lens: 0.92, e: 'inOutSine' }), K(3.2, 'meetUp', { z: 2.95, lens: 0.92, e: 'inOutSine' }),
+      K(4.6, 'snowki', { z: 3.4, lens: 0.9, e: 'inOutSine' }), K(8.3, 'snowki', { z: 3.5, lens: 0.9, e: 'inOutSine' }),
+      K(9.8, 'meetUp', { z: 3.1, lens: 0.92, e: 'inOutSine' }), K(25.4, 'meetUp', { z: 3.4, lens: 0.92, e: 'inOutSine' }),
+      K(27.0, 'snowki', { z: 3.4, lens: 0.9, e: 'inOutSine' }), K(31.2, 'snowki', { z: 3.5, lens: 0.9, e: 'inOutSine' }),
+      K(32.8, 'meetUp', { z: 3.2, lens: 0.92, e: 'inOutSine' }), K(46.2, 'meetUp', { z: 3.5, lens: 0.92, e: 'inOutSine' }),
+      K(53.0, 'meetUp', { z: 3.75, lens: 0.92, e: 'inOutSine' }), K(61.0, 'meetUp', { z: 3.85, lens: 0.92, e: 'inOutSine' }),
+      K(d[5], 'meet', { z: 2.9, lens: 0.88 })],
+    focus: [[0, 'boy'], [3.4, 'boy'], [4.4, 'snowki'], [8.4, 'snowki'], [9.6, 'boy'], [26.6, 'boy'], [27.4, 'snowki'], [31.2, 'snowki'], [32.4, 'boy']], aper: 2.6,
+    ev: [[0.3, 'boyKneel'], [1.2, 'boyReach'], [2.8, 'boyHold'], [3.3, 'say', 'why'],
+      [8.8, 'say', 'surprise'], [8.8, 'snFeel', 'soft'], [12.9, 'say', 'promise'], [19.3, 'say', 'leave'], [19.3, 'snFeel', 'sad'],
+      [26.4, 'say', 'hello'], [31.8, 'say', 'noAsk'], [31.8, 'snFeel', 'sad'], [39.0, 'say', 'hurt'], [39.0, 'snFeel', 'sad'], [39.2, 'boyLookDown'],
+      [47.2, 'say', 'happy'], [47.2, 'snFeel', 'soft'], [47.4, 'boyHold'], [47.6, 'boySmile'], [53.4, 'say', 'same'], [53.4, 'snFeel', 'soft'],
+      [57.8, 'say', 'care'], [57.8, 'snFeel', 'soft'], [60.6, 'boyLookHelen']] });
   // ---- 6  He gives Snowki the gift and sets him down; Snowki and Jessi go back to Helen while he slips behind the tree
   scenes.push({ n: 6, dur: d[6], tod: [1.78, 1.8], sub: [],
     cam: [K(0, 'meetUp', { z: 2.9, lens: 0.92, e: 'inOutSine' }), K(2.2, 'meet', { z: 2.5, lens: 0.88 }),

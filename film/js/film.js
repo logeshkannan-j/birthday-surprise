@@ -230,6 +230,7 @@ function fire(ev, instant) {
     case 'snRecog': snAct('alert', { dir: [0.9, -0.1], expr: 'surprised' }, 0.9); break;
     case 'snAlive': S.snGlow = S.T; snAct('hug', { expr: 'love' }, 1.5); break;
     case 'snHappy': snAct('idle', { expr: 'happy' }, 6); break;
+    case 'snFeel': snAct('sit', { expr: arg }, 6.5); break;   // he listens to Loki with a soft or worried face (the held pose stays)
     case 'snHome': S.snFront = false; break;
     // the man
     case 'boyLookDown': S.boy.lookDown = 1; S.boy.look = 0.7; break;   // Snowki has come to his feet
@@ -420,7 +421,7 @@ function jessiAt(T) {
 let subT = 0; const subEl = document.querySelector('#sub');
 function setSub(t) { const el = $('#sub'); if (el.dataset.t === t) return; el.dataset.t = t; el.classList.remove('on'); clearTimeout(subT); if (t) subT = setTimeout(() => { el.textContent = t; el.classList.add('on'); }, 450); }
 function say(key, t0 = S.T) { const d = (CFG.text.dialogue || {})[key]; if (!d || t0 + d.dur <= S.T) return; S.say = { who: d.who, until: t0 + d.dur }; const el = $('#say'); el.textContent = '';
-  const w = document.createElement('span'); w.className = 'who'; w.textContent = d.who === 'snowki' ? 'Snowki' : 'The man'; const q = document.createElement('span'); q.className = 'q'; q.textContent = '“' + d.text + '”';
+  const w = document.createElement('span'); w.className = 'who'; w.textContent = (CFG.text.speakers || {})[d.who] || (d.who === 'snowki' ? 'Snowki' : 'The man'); const q = document.createElement('span'); q.className = 'q'; q.textContent = '“' + d.text + '”';
   el.append(w, q); el.dataset.who = d.who; el.classList.add('on'); }
 function sayHide() { S.say = null; $('#say').classList.remove('on'); }
 function placeSay() {
