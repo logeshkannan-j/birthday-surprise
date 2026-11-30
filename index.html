@@ -65,6 +65,25 @@ html.dawn .paper p.key{color:#b83a6f;border-color:#e58aa8;text-shadow:none}
 #scene{width:min(260px,70vw);height:auto;overflow:visible}
 .fl{transform-origin:100px 82px;animation:fk .3s infinite alternate;transition:opacity .7s}@keyframes fk{to{transform:scale(1.1,.9) rotate(3deg)}}
 #scene.out .fl,#scene.out .gl{opacity:0}
+/* the end: a cake with one candle while "Happy Birthday" plays; the words light up, then the candle goes out */
+.cakebox{display:grid;justify-items:center;margin:0 0 8px}
+#cakesvg{width:min(200px,56vw);height:auto;overflow:visible;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cflame{transform-box:fill-box;transform-origin:50% 100%;animation:cfk .34s ease-in-out infinite alternate;transition:opacity .5s ease,transform .5s ease}
+@keyframes cfk{from{transform:scale(1,1) rotate(-1.5deg)}to{transform:scale(1.08,.93) rotate(2deg)}}
+.cglow{animation:cgl 1.7s ease-in-out infinite alternate;transition:opacity .9s ease}
+@keyframes cgl{from{opacity:.72}to{opacity:1}}
+#cakesvg.out .cflame{animation:none;opacity:0;transform:scale(.3,.1)}
+#cakesvg.out .cglow{animation:none;opacity:0}
+.csmoke{opacity:0;stroke-dasharray:60;stroke-dashoffset:60}
+#cakesvg.out .csmoke{animation:csm 3.4s ease-out forwards}
+@keyframes csm{0%{opacity:.7;stroke-dashoffset:60;transform:translateY(0)}55%{opacity:.5}100%{opacity:0;stroke-dashoffset:0;transform:translateY(-18px)}}
+.lyr{margin:6px 0 0;min-height:2.6em;display:grid;place-items:center;text-align:center;font:italic 400 clamp(1.35rem,5.4vw,1.85rem)/1.25 "Instrument Serif",Georgia,serif;color:var(--soft)}
+.lyr .ln{display:none}.lyr .ln.on{display:block;animation:lyin .5s ease both}
+@keyframes lyin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lyr .w{transition:color .3s ease,text-shadow .3s ease}.lyr .w.on{color:var(--gold);text-shadow:0 0 18px rgba(243,201,120,.55)}
+html.dawn .lyr .w.on{color:#c2467a;text-shadow:0 0 16px rgba(255,170,190,.7)}
+.lyr .fin{color:var(--blush)}html.dawn .lyr .fin{color:#7a3b66}
+@media (prefers-reduced-motion:reduce){.cflame,.cglow{animation:none}.lyr .ln.on{animation:none}}
 /* polaroid + countdown */
 .pol{margin:0;background:#fff;padding:8px 8px 4px;border-radius:3px;box-shadow:0 14px 30px -10px rgba(60,20,50,.5);rotate:-3deg;width:150px;color:#6d4b58}
 .pol .ph{aspect-ratio:1;background:linear-gradient(#ffe3ee,#e8ddff);display:grid;place-items:center;font-size:26px;overflow:hidden;color:#d49ab4}
@@ -360,6 +379,30 @@ html.guide .s[data-n="1"] .bear,html.guide .s[data-n="4"] .bear,html.guide .s[da
 <section class="s" data-n="7" style="justify-content:flex-start">
     <p class="eye">A little wish, from a distance</p>
   <h1>Happy Birthday, <em class="to"></em>.</h1>
+  <div class="cakebox" id="cake">
+    <svg id="cakesvg" viewBox="0 -14 200 214" role="img" aria-label="A birthday cake with one candle">
+      <defs>
+        <radialGradient id="cgl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".9"/><stop offset=".45" stop-color="#ffb870" stop-opacity=".32"/><stop offset="1" stop-color="#ffb870" stop-opacity="0"/></radialGradient>
+        <linearGradient id="cfl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9438"/><stop offset=".55" stop-color="#ffd166"/><stop offset="1" stop-color="#fff4c2"/></linearGradient>
+        <pattern id="cst" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="9" height="9" fill="#fff"/><rect width="4.5" height="9" fill="#8fc4ff"/></pattern>
+      </defs>
+      <circle class="cglow" cx="100" cy="34" r="52" fill="url(#cgl)"/>
+      <ellipse cx="100" cy="190" rx="90" ry="11" fill="#e6d9ee"/><ellipse cx="100" cy="187" rx="84" ry="9.5" fill="#fff"/>
+      <path d="M36 136a10 10 0 0 1 10-10H154a10 10 0 0 1 10 10V184q-64 12-128 0Z" fill="#f4a3bf"/>
+      <rect x="36" y="126" width="128" height="15" rx="7.5" fill="#fff6f9"/>
+      <g fill="#fff6f9"><circle cx="47" cy="140" r="7"/><circle cx="61" cy="141" r="7"/><circle cx="75" cy="140" r="7"/><circle cx="89" cy="141" r="7"/><circle cx="103" cy="140" r="7"/><circle cx="117" cy="141" r="7"/><circle cx="131" cy="140" r="7"/><circle cx="145" cy="141" r="7"/><circle cx="157" cy="140" r="6"/></g>
+      <g fill="#fff"><circle cx="52" cy="162" r="2.6"/><circle cx="68" cy="170" r="2.6"/><circle cx="84" cy="162" r="2.6"/><circle cx="116" cy="162" r="2.6"/><circle cx="132" cy="170" r="2.6"/><circle cx="148" cy="162" r="2.6"/></g>
+      <path d="M100 176C90 169 88 160 94 158C97 157 100 159 100 161C100 159 103 157 106 158C112 160 110 169 100 176Z" fill="#fff"/>
+      <rect x="62" y="92" width="76" height="38" rx="9" fill="#f9bfd3"/>
+      <rect x="62" y="92" width="76" height="12" rx="6" fill="#fff6f9"/>
+      <g fill="#fff6f9"><circle cx="69" cy="103" r="5.5"/><circle cx="81" cy="104" r="5.5"/><circle cx="93" cy="103" r="5.5"/><circle cx="105" cy="104" r="5.5"/><circle cx="117" cy="103" r="5.5"/><circle cx="130" cy="104" r="5.5"/></g>
+      <rect x="95.5" y="50" width="9" height="43" rx="2.4" fill="url(#cst)" stroke="#d9cbe8" stroke-width=".6"/>
+      <rect x="99.3" y="43" width="1.6" height="8" rx=".8" fill="#4b3b46"/>
+      <g class="cflame"><path d="M100 14C94.5 23 93.5 33 100 44C106.5 33 105.5 23 100 14Z" fill="url(#cfl)"/><ellipse cx="100" cy="36" rx="2.3" ry="5.2" fill="#fff9df" opacity=".9"/></g>
+      <path class="csmoke" pathLength="60" d="M100 42C95 31 106 23 99 12C94 3 104 -5 100 -13" fill="none" stroke="#b8a5c6" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+    <p class="lyr" id="lyr" aria-live="off"></p>
+  </div>
   <div class="paper cl" id="bday"></div>
   <div class="trio" role="img" aria-label="Helensnowfia, Snowki and Jessi sitting close together">
     <figure class="tg"><svg viewBox="0 0 60 100"><use href="#girl"/></svg><span class="nm to"></span></figure>
@@ -396,6 +439,7 @@ html.guide .s[data-n="1"] .bear,html.guide .s[data-n="4"] .bear,html.guide .s[da
 <script src="songs/list.js"></script>
 <script src="sounds/dog/list.js"></script>
 <script src="music.js"></script>
+<script src="birthday.js"></script>
 <script src="album/list.js"></script>
 <script>
 // ===== EDIT ME ===================================================
@@ -486,11 +530,40 @@ function chip(){$("#mus").hidden=!(on&&MZ.count>0&&cur!==6&&!window.__albumOpen)
 function startMusic(prefer){MZ.play(prefer);chip()}
 function stopMusic(slow){MZ.stop(slow);chip()}
 $("#mnx").addEventListener("click",()=>MZ.next());
-let filmPlaying=false;
-const wantMusic=()=>on&&!filmPlaying&&!window.__albumOpen&&!openingClosed;
+let filmPlaying=false,bdayHold=false;                          // (bdayHold: her songs wait while "Happy Birthday" plays at the end)
+const wantMusic=()=>on&&!filmPlaying&&!bdayHold&&!window.__albumOpen&&!openingClosed;
 function ensureMusic(){if(wantMusic()&&MZ.count>0&&!MZ.active)startMusic()}
 ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest("#mute"))return;ensureMusic()},{capture:true,passive:true}));
-$("#mute").addEventListener("click",()=>{on=!on;on?ensureMusic():stopMusic();$("#mute").textContent=on?"Sound on":"Sound off";$("#mute").setAttribute("aria-pressed",on)});
+$("#mute").addEventListener("click",()=>{on=!on;on?ensureMusic():stopMusic();Bday.setAudio(on);$("#mute").textContent=on?"Sound on":"Sound off";$("#mute").setAttribute("aria-pressed",on)});
+
+// ---- the end: a cake with one candle. "Happy Birthday" plays (birthday.js, made by the page itself), the words light up one by one,
+// then the candle goes out (or she taps it) and her own songs carry on. While it plays her songs wait; with the sound off the words
+// and the candle still follow the tune, just silently.
+const BDS=window.BirthdaySong;
+["pointerup","click","keydown","touchend"].forEach(ev=>addEventListener(ev,()=>{BDS&&BDS.prime()},{capture:true,passive:true}));   // opens the song's audio engine (phones need a tap first)
+const Bday=(()=>{
+  const svg=$("#cakesvg"),lyr=$("#lyr");let h=null;
+  const lines=()=>$$("#lyr .ln");
+  const lit=(i,v)=>lines().forEach((l,k)=>l.classList.toggle("on",v&&k===i));
+  function release(){if(!bdayHold)return;bdayHold=false;const t=MZ.title;$("#mtt").textContent=t?"♪ "+t:"";$("#mnx").hidden=false;ensureMusic();chip()}
+  function out(){if(svg.classList.contains("out"))return;svg.classList.add("out");if(on&&BDS)BDS.puff()}
+  function stop(){if(h){h.stop();h=null}release()}
+  function start(){
+    if(h){h.stop();h=null}
+    svg.classList.remove("out");
+    if(!BDS){bdayHold=false;return}
+    lyr.innerHTML=BDS.lyrics("Helen").map(l=>'<span class="ln">'+l.map(w=>'<span class="w">'+w.text+"</span>").join(" ")+"</span>").join("")+'<span class="ln fin">Many happy returns of the day, Helen 🩵</span>';
+    bdayHold=true;$("#mnx").hidden=true;$("#mtt").textContent="♪ Happy Birthday";stopMusic(true);
+    h=BDS.play({name:"Helen",silent:!on,
+      onLine:i=>lit(i,true),
+      onWord:(i,j)=>{const w=lines()[i]&&lines()[i].querySelectorAll(".w")[j];if(w)w.classList.add("on")},
+      onOut:out,
+      onEnd:()=>{h=null;lit(4,true);release()}});
+  }
+  svg.addEventListener("click",()=>{if(h)out()});
+  window.__bday=()=>({holding:bdayHold,out:svg.classList.contains("out"),line:lines().findIndex(l=>l.classList.contains("on")),running:!!h});
+  return{start,stop,hold(){if(BDS)bdayHold=true},setAudio(v){if(h)h.setAudio(v)}};
+})();
 
 // ---- navigation
 function go(n){
@@ -499,11 +572,12 @@ function go(n){
   $$(".s").forEach(e=>e.classList.toggle("on",e.dataset.n==String(n)));
   H.classList.toggle("dawn",n===7);
   $$(".dots i").forEach((d,i)=>d.classList.toggle("a",i===n));$(".dots").hidden=(n==="c");
+  if(n===7)Bday.hold();else Bday.stop();                       // (her songs must not start under "Happy Birthday")
   applyTod();setMode(n===7?"dawn":n==="c"?"tod":"night");film(n===6);chip();
   Wall.show(n===2);if(n==="p")resetPast();
   if(n===3)clockScene();if(n===5)wishes();
   window.Guide&&Guide.step(n);
-  if(n===7){ourPhoto();$$("#bday p").forEach(p=>p.classList.remove("v"));later(()=>$$("#bday p").forEach(p=>p.classList.add("v")),400);if(on)startMusic("birthday")}
+  if(n===7){ourPhoto();$$("#bday p").forEach(p=>p.classList.remove("v"));later(()=>$$("#bday p").forEach(p=>p.classList.add("v")),400);Bday.start()}
 }
 // ---- 7 the film: "Light is the only words he has" (film/), full screen; its Continue button brings her to the reveal
 const filmBox=$("#film"),filmFr=$("#filmfr");
