@@ -21,9 +21,11 @@
   #wish { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; padding-top: max(9vh, 40px); cursor: pointer; transition: opacity 1.2s; }
   #wish.off { opacity: 0; pointer-events: none; }
   #wish .t { margin: 0; font: italic 400 clamp(30px, 5.4vw, 52px)/1.1 "Cormorant Garamond", serif; letter-spacing: .02em; text-shadow: 0 0 30px rgba(255, 190, 120, .35); }
-  #wish .h { margin: 12px 0 0; font: 400 clamp(15px, 2vw, 18px)/1.4 "Cormorant Garamond", serif; opacity: .75; letter-spacing: .04em; }
-  #mic { margin-top: auto; margin-bottom: max(7vh, 30px); background: none; border: 0; color: var(--ink); opacity: .6; font: italic 400 16px "Cormorant Garamond", serif; cursor: pointer; padding: 10px; }
-  #mic:hover, #mic:focus-visible { opacity: 1; }
+  #wish .h { margin: 12px 0 0; font: 400 clamp(15px, 2vw, 18px)/1.4 "Cormorant Garamond", serif; opacity: .78; letter-spacing: .04em; text-align: center; max-width: min(34em, 88vw); }
+  #mic { margin-top: auto; margin-bottom: max(7vh, 30px); background: rgba(255, 236, 210, .08); border: 1px solid rgba(255, 220, 170, .55); border-radius: 999px; color: var(--ink); opacity: .92; font: italic 500 clamp(18px, 2.4vw, 22px) "Cormorant Garamond", serif; cursor: pointer; padding: 12px 26px; max-width: 90vw; box-shadow: 0 0 28px rgba(255, 190, 120, .18); }
+  #mic:hover, #mic:focus-visible { opacity: 1; background: rgba(255, 236, 210, .16); }
+  #mic.live { animation: micpulse 1.7s ease-in-out infinite; }
+  @keyframes micpulse { 50% { box-shadow: 0 0 44px rgba(255, 190, 120, .55); border-color: rgba(255, 230, 190, .95); } }
   #sub { position: fixed; left: 0; right: 0; bottom: calc(9.5vh + 14px); z-index: 4; text-align: center; padding: 0 22px; pointer-events: none;
     font: italic 400 clamp(19px, 2.6vw, 30px)/1.3 "Cormorant Garamond", serif; letter-spacing: .02em; text-shadow: 0 2px 18px rgba(20, 8, 40, .7); opacity: 0; transition: opacity 1.1s ease; }
   #sub.on { opacity: 1; }

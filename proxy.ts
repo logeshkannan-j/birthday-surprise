@@ -51,14 +51,21 @@ export default function proxy(request: Request): Response | undefined {
   // still checked by /_opening-window above, so it can only happen inside the window.
   if (now < OPEN_UNTIL) return;
 
-  const isDocument =
-    request.headers.get("accept")?.includes("text/html") ||
-    url.pathname === "/" ||
-    url.pathname.endsWith(".html") ||
-    url.pathname === "/film" ||
-    url.pathname === "/film/";
+  // After the window nobody can START the surprise any more: every page address is closed. But someone who opened
+  // it in time must be able to keep going. The film (an iframe inside the page), the songs, the album, the scripts
+  // and the fonts are all loaded later by the page itself, minutes after the envelope opened, so those requests
+  // are let through. (Closing them too would stop the film from ever loading.)
+  const path = url.pathname;
+  const dest = request.headers.get("sec-fetch-dest") ?? "";
+  const accept = request.headers.get("accept") ?? "";
+  const referer = request.headers.get("referer") ?? "";
+  const isPageAddress =
+    dest === "document" || dest === "iframe" || dest === "frame" || dest === "embed" || dest === "object" ||
+    (dest === "" && accept.includes("text/html")) || path === "/" || path.endsWith(".html");
+  const isFilmFrame =
+    (path === "/film" || path === "/film/" || path === "/film/index.html") &&
+    (dest === "iframe" || (dest === "" && referer.startsWith(url.origin + "/")));
 
-  return isDocument
-    ? page(closedPage(), 410)
-    : new Response(null, { status: 410, headers: { "Cache-Control": NO_STORE } });
+  if (isPageAddress && !isFilmFrame) return page(closedPage(), 410);
+  return;
 }

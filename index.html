@@ -299,7 +299,7 @@ html.guide .s[data-n="1"] .bear,html.guide .s[data-n="4"] .bear,html.guide .s[da
 <g style="opacity:var(--sadm,0)"><path class="tear" d="M41 56q-3 5 0 7.5q3-2.5 0-7.5z" fill="#d9efff" stroke="#8cc0ea" stroke-width=".4"/></g><path d="M60 92l-14-7q-4 5 0 10zM60 92l14-7q4 5 0 10z" fill="#ff7aa5"/><circle cx="60" cy="92" r="4" fill="#e8457a"/>
 <path d="M60 111c-8-5-11-9-6-12 3-2 6 0 6 2 0-2 3-4 6-2 5 3 2 7-6 12z" fill="#ff5d8f"/>
 <g style="opacity:var(--hat,0)"><path d="M60 0L47 22h26z" fill="#f3c978"/><circle cx="60" cy="1.5" r="3.5" fill="#ff5d8f"/></g></symbol></svg>
-<button id="mute" aria-pressed="false">Sound off</button>
+<button id="mute" aria-pressed="true">Sound on</button>
 <div id="mus" hidden><span id="mtt" aria-live="polite"></span><button id="mnx" type="button" aria-label="Next song">Next ♪</button></div>
 <button id="star" aria-label="Admin test area">✦</button>
 <div id="adm" hidden role="dialog" aria-label="Admin test area"><div class="abox">
@@ -413,10 +413,10 @@ const ADMIN_PASSWORD="54321"; // readable in this file: a testing convenience, N
 // ================================================================
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const H=document.documentElement,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let timers=[],cdT=0,on=false,cur=null,openingClosed=false,openingComplete=false,openingCheck=false,openT=0;
+let timers=[],cdT=0,on=true,cur=null,openingClosed=false,openingComplete=false,openingCheck=false,openT=0;
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 
-window.__scr=()=>({cur});
+window.__scr=()=>({cur,filmPlaying,music:!!MZ.active});
 $$(".to").forEach(e=>e.textContent=CONFIG.to);$$(".from").forEach(e=>e.textContent=CONFIG.from);$$(".bn").forEach(e=>e.textContent=CONFIG.bear);$$(".dn").forEach(e=>e.textContent=CONFIG.dog);$("#tB").textContent=CONFIG.bear;$("#chD .tag").textContent=CONFIG.dog;
 function paras(id,arr,timed){$(id).innerHTML=arr.map((t,i)=>{let c="";if(t.startsWith("KEY:")){c="key";t=t.slice(4)}if(t.startsWith("SIG:")){c="sig";t=t.slice(4)}return '<p class="'+c+'" style="transition-delay:'+(timed?i*.8:0)+'s">'+t+'</p>'}).join("")}
 paras("#bday",CONFIG.bday,true);
@@ -477,14 +477,20 @@ function frame(){
   cx.globalCompositeOperation="source-over";requestAnimationFrame(frame)}
 function setMode(m){mode=m;if(m==="still"){run=false;cx.clearRect(0,0,cv.width,cv.height);return}if(RM){run=true;frame();run=false;return}if(!run){run=true;frame()}}
 
-// ---- music (only after she turns the sound on): every song found in the songs/ folder (songs/list.js), played by music.js
-const MZ=window.Music||{count:0,setSongs(){},play(){},stop(){},next(){}};MZ.setSongs(window.SONGS);
+// ---- music: every song found in the songs/ folder (songs/list.js), played by music.js. It is ALWAYS on (the Sound button is
+// only her own mute switch): it starts with her first tap or key press, because browsers only allow sound after one, and it
+// keeps playing through every screen, the candle included. Only the birthday film silences it (the film tells us when it starts).
+const MZ=window.Music||{count:0,setSongs(){},play(){},stop(){},next(){},duck(){},active:false};MZ.setSongs(window.SONGS);
 MZ.onchange=t=>{$("#mtt").textContent="♪ "+t};
 function chip(){$("#mus").hidden=!(on&&MZ.count>0&&cur!==6&&!window.__albumOpen)}
 function startMusic(prefer){MZ.play(prefer);chip()}
 function stopMusic(slow){MZ.stop(slow);chip()}
 $("#mnx").addEventListener("click",()=>MZ.next());
-$("#mute").addEventListener("click",()=>{on=!on;on?startMusic():stopMusic();$("#mute").textContent=on?"Sound on":"Sound off";$("#mute").setAttribute("aria-pressed",on)});
+let filmPlaying=false;
+const wantMusic=()=>on&&!filmPlaying&&!window.__albumOpen&&!openingClosed;
+function ensureMusic(){if(wantMusic()&&MZ.count>0&&!MZ.active)startMusic()}
+["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest("#mute"))return;ensureMusic()},{capture:true,passive:true}));
+$("#mute").addEventListener("click",()=>{on=!on;on?ensureMusic():stopMusic();$("#mute").textContent=on?"Sound on":"Sound off";$("#mute").setAttribute("aria-pressed",on)});
 
 // ---- navigation
 function go(n){
@@ -501,8 +507,15 @@ function go(n){
 }
 // ---- 7 the film: "Light is the only words he has" (film/), full screen; its Continue button brings her to the reveal
 const filmBox=$("#film"),filmFr=$("#filmfr");
-function film(show){if(show){if(on)stopMusic(true);filmBox.hidden=false;filmFr.src="film/?embed=1";setTimeout(()=>filmFr.focus(),300)}else if(!filmBox.hidden){filmBox.hidden=true;filmFr.src="about:blank"}}
-addEventListener("message",e=>{if(e.source===filmFr.contentWindow&&e.data&&e.data.type==="film-done"&&cur===6)go(7)});
+// the candle comes first and the song keeps playing there; the film begins only when she says "It's my birthday!" (or taps the candle)
+function film(show){if(show){filmBox.hidden=false;filmFr.src="film/?embed=1";setTimeout(()=>filmFr.focus(),300)}else if(!filmBox.hidden){filmBox.hidden=true;filmFr.src="about:blank";filmPlaying=false;MZ.duck(false);ensureMusic()}}
+addEventListener("message",e=>{
+  if(e.source!==filmFr.contentWindow||!e.data)return;const t=e.data.type;
+  if(t==="film-done"&&cur===6)go(7);
+  else if(t==="film-start"){filmPlaying=true;MZ.duck(false);stopMusic(true)}            // the candle is out and the film begins: the song fades away
+  else if(t==="film-wish"){filmPlaying=false;MZ.duck(false);ensureMusic()}               // back at the candle: the song is back too
+  else if(t==="film-mic"){MZ.duck(!!e.data.on)}                                          // she is speaking to the candle: the song goes quiet so her voice can be heard
+});
 $$("[data-go]").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.go)));
 
 // ---- 3 memories wall: once the private album is unlocked, its photos drift behind the cards (nothing shows before that)
@@ -687,7 +700,7 @@ async function openEnv(){
   if(openingCheck||!canOpen())return;
   openingCheck=true;
   try{
-    if(!CONFIG.DEV_PREVIEW){
+    if(!CONFIG.DEV_PREVIEW&&!openingComplete){                      // (once she has opened it in time, Replay needs no new check)
       const response=await fetch("/_opening-window",{cache:"no-store"});
       if(response.status===410){closeOpening();return}
       if(!response.ok)throw new Error("Opening window verification failed");
@@ -742,7 +755,7 @@ $$("#apanel [data-a]").forEach(b=>b.addEventListener("click",()=>{adm.hidden=tru
 const T=Date.parse(CONFIG.unlock);
 const OPEN_WINDOW_MS=30000,OPEN_DEADLINE=T+OPEN_WINDOW_MS;
 function closeOpening(){if(openingClosed||openingComplete)return;openingClosed=true;clearTimeout(openT);H.classList.add("closed");go("expired")}
-function canOpen(){if(CONFIG.DEV_PREVIEW)return true;if(openingClosed||Date.now()>=OPEN_DEADLINE){closeOpening();return false}return true}
+function canOpen(){if(CONFIG.DEV_PREVIEW||openingComplete)return true;if(openingClosed||Date.now()>=OPEN_DEADLINE){closeOpening();return false}return true}
 function updateOpeningWindow(){if(openingClosed||openingComplete)return;const remaining=OPEN_DEADLINE-Date.now();if(remaining<=0){closeOpening();return}
   $("#openSeconds").textContent=Math.ceil(remaining/1000);openT=setTimeout(updateOpeningWindow,Math.min(1000,remaining))}
 function beginOpeningWindow(){$("#openTimer").hidden=false;updateOpeningWindow()}

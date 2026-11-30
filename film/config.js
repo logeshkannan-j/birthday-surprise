@@ -8,10 +8,17 @@ export default {
 
   text: {
     wishTitle: 'Make a wish…',
-    wishHint: 'Tap the candle to blow it out',
-    micButton: 'or blow into your microphone',
-    micListening: 'Listening… blow gently',
+    // she opens the microphone and says it: the candle goes out and the film begins (tapping the candle works too)
+    wishHint: 'Tap the microphone and say “It’s my birthday!” – the candle will go out and the film will begin. Or simply tap the candle.',
+    micButton: '🎤  Say “It’s my birthday!”',
+    micListening: '🎤  Listening… say “It’s my birthday!”',
+    micHeard: 'I heard: ',
     micUnavailable: 'Microphone unavailable – just tap the candle',
+    speechLang: 'en-IN',
+    // browsers that cannot recognise speech: blow into the microphone instead
+    wishHintBlow: 'Tap the candle to blow it out',
+    micBlowButton: 'or blow into your microphone',
+    micBlowListening: 'Listening… blow gently',
     // one subtitle per scene (empty = no subtitle). Scene 0 is the candle.
     subtitles: {
       1: 'After the cake and the candles… a quiet night by the sea.',

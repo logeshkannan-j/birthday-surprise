@@ -622,8 +622,19 @@ function drawWish(dtReal) {
     const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`); g.addColorStop(1, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},0)`); x.fillStyle = g; x.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
 }
 
-// ---------------------------------------------------------------- blowing out the candle (tap or microphone)
-let micStream = null;
+// ---------------------------------------------------------------- blowing out the candle: she says "It's my birthday!" (or taps the candle)
+// She opens the microphone and says "It's my birthday!": the candle goes out and the film starts. Browsers without speech
+// recognition fall back to blowing into the microphone; tapping the candle always works.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const tell = msg => { try { if (parent !== window) parent.postMessage(msg, '*'); } catch (e) {} };   // the page around the film (its song, ducking)
+const norm = s => String(s || '').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const SAID = /\b(it'?s|its|it is|today is|today'?s|this is)\s+(my|ma)\s+(b'?day|birthday|birth day)\b|\b(my|ma)\s+(b'?day|birthday|birth day)\b|\b(en|ennoda|enakku)\s+(b'?day|birthday|birth day)\b|\bhappy (b'?day|birthday) to me\b/;
+let micStream = null, recog = null;
+function resetWishUI() {
+  const live = $('#mic'); live.classList.remove('live');
+  $('#wish .h').textContent = SR ? CFG.text.wishHint : CFG.text.wishHintBlow;
+  live.textContent = SR ? CFG.text.micButton : CFG.text.micBlowButton;
+}
 function blow() {
   if (S.phase !== 'wish') return;
   audio.start(); audio.breath();
@@ -631,21 +642,68 @@ function blow() {
   stopMic(); S.phase = 'film'; S.blown = true; S.blowT = performance.now(); $('#wish').classList.add('off');
   resetState(); S.cloudK = 0; ramp('cloudK', 1, 3.6); ramp('fadeIn', 0, 3.4); S.ramps.fadeIn.v = 1; ramp('glowPulse', 0, 1);
   audio.setIntensity(0.25, 0);
+  tell({ type: 'film-start' });                          // the song around the film fades away now
 }
-async function startMic() {
+function startMic() { return SR ? listen() : blowIntoMic(); }
+
+// ---- speech: wait for "It's my birthday!"
+function listen() {
+  if (recog) return;
+  const btn = $('#mic'), hint = $('#wish .h'), hintBefore = hint.textContent;
+  let r;
+  try { r = new SR(); } catch (e) { return blowIntoMic(); }
+  recog = r; r.lang = CFG.text.speechLang || 'en-IN'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+  let alive = true, quick = 0, startedAt = 0;
+  btn.textContent = CFG.text.micListening; btn.classList.add('live'); tell({ type: 'film-mic', on: true });
+  const giveUp = text => {                                // nothing usable: tapping the candle still works
+    alive = false; if (recog === r) recog = null; try { r.onend = null; r.abort(); } catch (e) {}
+    tell({ type: 'film-mic', on: false }); btn.classList.remove('live'); hint.textContent = hintBefore; btn.textContent = text;
+  };
+  r.onresult = ev => {
+    let heard = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      for (let k = 0; k < ev.results[i].length; k++) {
+        const t = norm(ev.results[i][k].transcript);
+        if (SAID.test(t)) { alive = false; recog = null; try { r.onend = null; r.abort(); } catch (e) {} blow(); return; }   // "It's my birthday!" → candle out, film on
+        if (k === 0) heard += ' ' + t;
+      }
+    }
+    quick = 0; heard = heard.trim();
+    if (heard) hint.textContent = CFG.text.micHeard + '“' + heard.slice(-60) + '”';
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') giveUp(CFG.text.micUnavailable);
+    else if (e.error === 'network' || e.error === 'language-not-supported') { giveUp(''); blowIntoMic(); }   // cannot recognise speech here: fall back to blowing
+  };
+  r.onend = () => {                                       // the browser ends a session after silence or a while: keep listening
+    if (!alive || recog !== r || S.phase !== 'wish') return;
+    if (performance.now() - startedAt < 900 && ++quick > 6) { giveUp(CFG.text.micUnavailable); return; }
+    setTimeout(() => { if (alive && recog === r && S.phase === 'wish') { startedAt = performance.now(); try { r.start(); } catch (e) {} } }, 250);
+  };
+  startedAt = performance.now();
+  try { r.start(); } catch (e) { giveUp(CFG.text.micUnavailable); }
+}
+
+// ---- no speech recognition in this browser: the candle goes out when she blows into the microphone
+async function blowIntoMic() {
   const btn = $('#mic');
+  if (micStream) return;
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); btn.textContent = CFG.text.micListening;
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); btn.textContent = CFG.text.micBlowListening; tell({ type: 'film-mic', on: true });
     const c = new (window.AudioContext || window.webkitAudioContext)(), an = c.createAnalyser(); an.fftSize = 512; c.createMediaStreamSource(micStream).connect(an);
     const d = new Uint8Array(an.fftSize); let loud = 0;
     (function chk() { if (!micStream) { c.close(); return; } an.getByteTimeDomainData(d); let s = 0; for (const v of d) { const x = (v - 128) / 128; s += x * x; } loud = Math.sqrt(s / d.length) > 0.22 ? loud + 1 : 0; if (loud > 7) { c.close(); blow(); return; } requestAnimationFrame(chk); })();
   } catch (e) { btn.textContent = CFG.text.micUnavailable; }
 }
-function stopMic() { if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; } }
+function stopMic() {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (recog) { const r = recog; recog = null; try { r.onend = null; r.abort(); } catch (e) {} }
+  $('#mic').classList.remove('live'); tell({ type: 'film-mic', on: false });
+}
 
 // ---------------------------------------------------------------- seeking / skipping (state is rebuilt by replaying events instantly)
 function seek(T) {
-  if (S.phase === 'wish') { S.phase = 'film'; S.blown = true; S.blowT = performance.now() - 6000; $('#wish').classList.add('off'); audio.start(); }
+  if (S.phase === 'wish') { S.phase = 'film'; S.blown = true; S.blowT = performance.now() - 6000; $('#wish').classList.add('off'); audio.start(); stopMic(); tell({ type: 'film-start' }); }
   resetState(); S.T = clamp(T, 0, TL.duration); S.simT = S.T; S.snKey = null;
   for (const sc of TL.scenes) for (const ev of sc.ev || []) { const at = sc.start + ev[0]; if (at <= S.T) { S.fired.add(sc.n + ':' + ev[0] + ev[1] + (ev[2] ?? '')); S.evAt = at; fire(ev, true); } }
   S.evAt = null;
@@ -847,10 +905,10 @@ const muteBtn = $('#mute'); const setMuteUI = () => { muteBtn.textContent = audi
 muteBtn.addEventListener('click', () => { audio.setMuted(!audio.muted); setMuteUI(); }); setMuteUI();
 $('#skip').addEventListener('click', skip); $('#skip').setAttribute('aria-label', CFG.text.skip);
 $('#again').textContent = CFG.text.watchAgain; $('#cont').textContent = CFG.text.continue;
-$('#again').addEventListener('click', () => { S.phase = 'wish'; S.blown = false; S.blowT = -1; smoke = []; resetState(); $('#wish').classList.remove('off'); wc.style.display = 'block'; audio.setIntensity(0.25, 0); });
+$('#again').addEventListener('click', () => { S.phase = 'wish'; S.blown = false; S.blowT = -1; smoke = []; resetState(); $('#wish').classList.remove('off'); wc.style.display = 'block'; audio.setIntensity(0.25, 0); resetWishUI(); tell({ type: 'film-wish' }); });
 $('#cont').addEventListener('click', () => { try { parent.postMessage({ type: 'film-done' }, '*'); } catch (e) {} });
-$('#wish .t').textContent = CFG.text.wishTitle; $('#wish .h').textContent = CFG.text.wishHint; $('#mic').textContent = CFG.text.micButton;
-if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $('#mic').hidden = true;
+$('#wish .t').textContent = CFG.text.wishTitle; resetWishUI();
+if (!SR && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) $('#mic').hidden = true;
 
 // test / automation API
 window.__film = { seek: T => seek(T), skip, blow, state: S, q, gl: GL, timeline: TL, pause: p => (paused = p), layers, R, view, clips: CLIPS, boy: () => boyPlace(), anchor, jessiAt, snowAt, PLACE, get fw() { return fw; }, msgBox: () => S.msgBox };
@@ -858,7 +916,7 @@ window.__film = { seek: T => seek(T), skip, blow, state: S, q, gl: GL, timeline:
 // ---------------------------------------------------------------- start (after the fonts the sky message is made of)
 initSystems();
 (document.fonts ? Promise.race([document.fonts.load('700 100px "Cinzel"'), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(() => {
-  placeMessage(); $('#veil').classList.add('off');
+  placeMessage(); $('#veil').classList.add('off'); tell({ type: 'film-wish' });
   if (qs.has('t')) seek(parseFloat(qs.get('t')));
   requestAnimationFrame(loop);
 });

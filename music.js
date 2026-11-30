@@ -3,7 +3,7 @@
 // Music.play() / Music.stop(slow) / Music.next() / Music.count / Music.title / Music.onchange = title => …
 (function () {
   const M = { onchange: null, count: 0, get title() { return list[idx] ? list[idx].title : ''; } };
-  let list = [], idx = -1, el = null, playing = false, fade = null;
+  let list = [], idx = -1, el = null, playing = false, fade = null, VOL = 0.85;
   const clean = x => (x && x.src ? { title: x.title || x.src.split('/').pop().replace(/\.[a-z0-9]+$/i, ''), src: x.src } : null);
   function setSongs(a) { list = (Array.isArray(a) ? a : []).map(clean).filter(Boolean); M.count = list.length; }
   M.setSongs = setSongs;
@@ -12,7 +12,7 @@
     kill(); if (!list.length) return;
     idx = ((i % list.length) + list.length) % list.length;
     if (bad >= list.length) return;                       // every file failed to load: stop trying
-    el = new Audio(list[idx].src); el.preload = 'auto'; el.volume = 0.85;
+    el = new Audio(list[idx].src); el.preload = 'auto'; el.volume = VOL;
     el.onended = () => { if (playing) begin(idx + 1); };
     el.onerror = () => { if (playing) begin(idx + 1, (bad || 0) + 1); };
     el.play().catch(() => {});
@@ -22,7 +22,17 @@
     if (!list.length) return;
     playing = true;
     if (!el) begin(idx < 0 ? 0 : idx);
-    else { clearInterval(fade); el.volume = 0.85; if (el.paused) el.play().catch(() => {}); }
+    else { clearInterval(fade); el.volume = VOL; if (el.paused) el.play().catch(() => {}); }
+  };
+  // true only while a song is really sounding (a play() that the browser blocked does not count, so the next tap retries it)
+  Object.defineProperty(M, 'active', { get() { return !!(playing && el && !el.paused); } });
+  M.level = () => (el ? el.volume : 0);
+  // quieter while she speaks to the candle (so her voice can be heard), back to normal afterwards
+  M.duck = on => {
+    VOL = on ? 0.14 : 0.85;
+    if (!el || !playing) return;
+    clearInterval(fade); const e = el;
+    fade = setInterval(() => { const d = VOL - e.volume; if (Math.abs(d) < 0.04) { e.volume = VOL; clearInterval(fade); } else e.volume = Math.min(1, Math.max(0, e.volume + Math.sign(d) * 0.05)); }, 60);
   };
   M.stop = slow => {
     if (!playing) return; playing = false;
