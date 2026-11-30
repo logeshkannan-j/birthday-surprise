@@ -200,8 +200,6 @@ html.dawn .lyr .w.on{color:#c2467a;text-shadow:0 0 16px rgba(255,170,190,.7)}
 #s6 h1{max-width:34em}
 #s6 .btn{padding:12px 18px;font-size:14px}
 #s6 .row{gap:8px;flex-wrap:nowrap}
-#openTimer{font-size:13px;color:var(--soft);margin:0}
-html.closed #gd,html.closed #gdHit,html.closed #gdPup,html.closed #gdDream,html.closed #gdSay,html.closed #gdSayJ,html.closed #gdAsk,html.closed #star,html.closed #mute,html.closed #mus{display:none!important}
 /* 3D candle: one tidy text panel at the bottom on a soft scrim, one caption line */
 body.has3d #s6::before{content:"";position:fixed;left:0;right:0;bottom:0;height:min(46vh,340px);background:linear-gradient(rgba(14,6,24,0),rgba(14,6,24,.55) 45%,rgba(14,6,24,.8));pointer-events:none;z-index:-1}
 body.has3d #s6 h1{font-size:clamp(1.35rem,4.2vw,1.9rem)!important;max-width:22em;text-shadow:0 2px 14px rgba(0,0,0,.55)}
@@ -333,11 +331,9 @@ html.guide .s[data-n="1"] .bear,html.guide .s[data-n="4"] .bear,html.guide .s[da
 <section class="s" data-n="c"><p class="eye">For <span class="to"></span></p><h1>Something gentle is waiting for <em>December 1.</em></h1>
   <div class="cd" role="timer"><div><b id="cd">0</b><small>days</small></div><div><b id="ch">0</b><small>hours</small></div><div><b id="cm">0</b><small>minutes</small></div><div><b id="cs">0</b><small>seconds</small></div></div></section>
 
-<section class="s" data-n="expired" role="alert"><p class="eye">For <span class="to"></span></p><h1>This surprise has closed.</h1><p class="sub">The 30-second window has passed, so it can’t be opened anymore.</p></section>
-
 <section class="s" data-n="0"><p class="eye">A little wish, from a distance</p><h1><span class="to"></span></h1><p class="sub" style="font:italic 1.2rem 'Instrument Serif',serif;margin-top:-8px">from <span class="from"></span></p>
   <div class="env" id="env"><button id="seal" aria-label="Press and hold to open, or press Enter"></button></div>
-  <p class="sub" id="hint" style="margin:0">Press and hold the seal</p><p class="sub" id="openTimer" aria-live="polite" hidden>Open within <strong id="openSeconds">30</strong> seconds or this surprise will close.</p><button class="link" id="skip">Just open it</button></section>
+  <p class="sub" id="hint" style="margin:0">Press and hold the seal</p><button class="link" id="skip">Just open it</button></section>
 
 <section class="s" data-n="1">
   <svg class="bear sad" viewBox="0 0 120 130" width="120" height="130" aria-hidden="true"><use href="#bear"/></svg>
@@ -458,7 +454,7 @@ const ADMIN_PASSWORD="54321"; // readable in this file: a testing convenience, N
 // ================================================================
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const H=document.documentElement,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let timers=[],cdT=0,on=true,cur=null,openingClosed=false,openingComplete=false,openingCheck=false,openT=0;
+let timers=[],cdT=0,on=true,cur=null,openingComplete=false,openingCheck=false;
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 
 window.__scr=()=>({cur,filmPlaying,music:!!MZ.active});
@@ -532,7 +528,7 @@ function startMusic(prefer){MZ.play(prefer);chip()}
 function stopMusic(slow){MZ.stop(slow);chip()}
 $("#mnx").addEventListener("click",()=>MZ.next());
 let filmPlaying=false,bdayHold=false;                          // (bdayHold: her songs wait while "Happy Birthday" plays at the end)
-const wantMusic=()=>on&&!filmPlaying&&!bdayHold&&!window.__albumOpen&&!openingClosed;
+const wantMusic=()=>on&&!filmPlaying&&!bdayHold&&!window.__albumOpen;
 function ensureMusic(){if(wantMusic()&&MZ.count>0&&!MZ.active)startMusic()}
 // (phones only allow sound from the END of a tap – touchend / pointerup / click – so those count too: the song starts on her FIRST tap)
 ["pointerdown","pointerup","touchstart","touchend","click","keydown"].forEach(ev=>addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest("#mute"))return;ensureMusic()},{capture:true,passive:true}));
@@ -569,7 +565,6 @@ const Bday=(()=>{
 
 // ---- navigation
 function go(n){
-  if(openingClosed&&n!=="expired")return;
   timers.forEach(clearTimeout);timers=[];S=[];cur=n;
   $$(".s").forEach(e=>e.classList.toggle("on",e.dataset.n==String(n)));
   H.classList.toggle("dawn",n===7);H.classList.toggle("onseal",n===0);
@@ -773,25 +768,22 @@ function resetPast(){$("#pask").hidden=false;$("#pform").hidden=true;$("#phint")
 // ---- 0 envelope: press and hold
 const seal=$("#seal");let hr=0;
 async function openEnv(){
-  if(openingCheck||!canOpen())return;
+  if(openingCheck)return;
   openingCheck=true;
   try{
-    if(!CONFIG.DEV_PREVIEW&&!openingComplete){                      // (once she has opened it in time, Replay needs no new check)
-      const response=await fetch("/_opening-window",{cache:"no-store"});
-      const result=await response.json().catch(()=>({}));
-      if(typeof result.now==="number")skew=result.now-Date.now();      // (the server's clock decides, not her phone's)
-      if(result.early){                                                // too early is not "closed": wait for 12:00
-        $("#hint").textContent=result.wait<60000?"Almost… it opens in a moment ✨":"It opens at 12:00 midnight ✨";
-        if(result.wait<60000){clearTimeout(earlyT);earlyT=setTimeout(openEnv,result.wait+400)}
+    if(!CONFIG.DEV_PREVIEW&&!openingComplete){                      // (once it has opened, Replay needs no new check)
+      // no time limit after 12:00 – it opens any time on her birthday or after. Only "too early" waits.
+      // (the server's clock decides when it can; if it can't be reached, her own clock does)
+      const result=await fetch("/_opening-window",{cache:"no-store"}).then(r=>r.json()).catch(()=>({}));
+      if(typeof result.now==="number")skew=result.now-Date.now();
+      const wait=result.early?result.wait:T-now();
+      if(wait>0){
+        $("#hint").textContent=wait<60000?"Almost… it opens in a moment ✨":"It opens at 12:00 midnight ✨";
+        if(wait<60000){clearTimeout(earlyT);earlyT=setTimeout(openEnv,wait+400)}
         return}
-      if(response.status===410){closeOpening();return}
-      if(!response.ok)throw new Error("Opening window verification failed");
-      if(result.allowed!==true){closeOpening();return}
     }
-  }catch(error){$("#hint").textContent="I couldn’t verify the opening time. Check your connection and try again.";return}
-  finally{openingCheck=false}
-  if(!canOpen())return;
-  openingComplete=true;clearTimeout(openT);cancelAnimationFrame(hr);window.Guide&&Guide.on("open");$("#env").classList.add("open");later(()=>go(1),1000)
+  }finally{openingCheck=false}
+  openingComplete=true;cancelAnimationFrame(hr);window.Guide&&Guide.on("open");$("#env").classList.add("open");later(()=>go(1),1000)
 }
 function hold(e){e.preventDefault();cancelAnimationFrame(hr);const t=performance.now();$("#hint").textContent="Keep holding…";window.Guide&&Guide.on("hold");
   (function tick(){const p=Math.min((performance.now()-t)/1200,1);seal.style.setProperty("--p",p*360+"deg");if(p>=1){openEnv();return}hr=requestAnimationFrame(tick)})()}
@@ -834,18 +826,12 @@ $$("#apanel [data-a]").forEach(b=>b.addEventListener("click",()=>{adm.hidden=tru
 
 // ---- countdown gate (client-side only: not a security feature)
 const T=Date.parse(CONFIG.unlock);
-const OPEN_WINDOW_MS=30000,OPEN_DEADLINE=T+OPEN_WINDOW_MS;
-// her clock, corrected by the server's (a phone a few seconds fast or slow must not close – or miss – the window)
+// her clock, corrected by the server's (a phone a few seconds fast or slow still opens at the right moment)
 let skew=0,earlyT=0;const now=()=>Date.now()+skew;
-function closeOpening(){if(openingClosed||openingComplete)return;openingClosed=true;clearTimeout(openT);H.classList.add("closed");go("expired")}
-function canOpen(){if(CONFIG.DEV_PREVIEW||openingComplete)return true;if(openingClosed||now()>=OPEN_DEADLINE){closeOpening();return false}return true}
-function updateOpeningWindow(){if(openingClosed||openingComplete)return;const remaining=OPEN_DEADLINE-now();if(remaining<=0){closeOpening();return}
-  $("#openSeconds").textContent=Math.ceil(remaining/1000);openT=setTimeout(updateOpeningWindow,Math.min(1000,remaining))}
-function beginOpeningWindow(){$("#openTimer").hidden=false;updateOpeningWindow()}
-function tick(){const d=T-now();if(d<=0){if(now()>=OPEN_DEADLINE){closeOpening();return}go(0);beginOpeningWindow();return}
+function tick(){const d=T-now();if(d<=0){go(0);return}
   $("#cd").textContent=Math.floor(d/864e5);$("#ch").textContent=Math.floor(d/36e5)%24;$("#cm").textContent=Math.floor(d/6e4)%60;$("#cs").textContent=Math.floor(d/1e3)%60;cdT=setTimeout(tick,1000)}
 // first ask the server for the real time (max 1.5 s), then decide what to show
-function route(){if(CONFIG.DEV_PREVIEW)go(0);else if(now()>=OPEN_DEADLINE)closeOpening();else if(now()>=T){go(0);beginOpeningWindow()}else{go("c");tick()}}
+function route(){if(CONFIG.DEV_PREVIEW||now()>=T)go(0);else{go("c");tick()}}
 if(CONFIG.DEV_PREVIEW)route();else{let routed=false;const once=()=>{if(!routed){routed=true;route()}};setTimeout(once,1500);
   fetch("/_opening-window",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(typeof j.now==="number"&&!routed)skew=j.now-Date.now()}).catch(()=>{}).finally(once)}
 </script>
