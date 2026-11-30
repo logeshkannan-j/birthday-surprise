@@ -16,7 +16,7 @@ export class FilmAudio {
     if (this.started) { this.ctx && this.ctx.resume(); return; }
     this.started = true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = this.ctx = new AC(); c.resume();
+    const c = this.ctx = this.primed || new AC(); c.resume();
     this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.9; this.master.connect(c.destination);
     // reverb: generated stereo impulse with an exponential tail
     const len = c.sampleRate * 3.4, ir = c.createBuffer(2, len, c.sampleRate);
@@ -51,6 +51,9 @@ export class FilmAudio {
     this.music.gain.setTargetAtTime(this.useFile ? 0.55 : 0.5, c.currentTime, 1.5);
     if (!this.useFile) { this.beat = 0; this.nextT = c.currentTime + 0.3; this.timer = setInterval(() => this.schedule(), 90); }
   }
+  // Called from a TAP (the microphone button): the audio engine is allowed to start now, so the sound can begin later when the
+  // candle goes out from her spoken "It's my birthday!" (a voice is not a tap, and phones only allow sound that follows a tap).
+  prime() { if (this.ctx || this.primed) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { this.primed = new AC(); this.primed.resume(); } catch (e) { this.primed = null; } }
   setMuted(m) { this.muted = m; try { localStorage.setItem('film-muted', m ? '1' : '0'); } catch (e) {} if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.15); }
   suspend(s) { if (!this.ctx) return; s ? this.ctx.suspend() : this.ctx.resume(); if (this.el) s ? this.el.pause() : this.el.play().catch(() => {}); }
   setWind(g) { if (this.windG) { this.windG.gain.setTargetAtTime(0.012 + g * 0.05, this.ctx.currentTime, 0.4); this.windF.frequency.setTargetAtTime(520 + g * 500, this.ctx.currentTime, 0.4); } }

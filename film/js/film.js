@@ -899,7 +899,7 @@ function placeMessageKeep() { placeMessage(); }
 addEventListener('pointermove', e => { S.input = [(e.clientX / innerWidth - 0.5) * 2, (e.clientY / innerHeight - 0.5) * 2]; });
 addEventListener('deviceorientation', e => { if (e.gamma == null) return; S.input = [clamp(e.gamma / 30, -1, 1), clamp((e.beta - 45) / 30, -1, 1)]; });
 $('#wish').addEventListener('click', e => { if (e.target.id === 'mic') return; blow(); });
-$('#mic').addEventListener('click', e => { e.stopPropagation(); startMic(); });
+$('#mic').addEventListener('click', e => { e.stopPropagation(); audio.prime(); startMic(); });
 addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { if (S.phase === 'wish') { e.preventDefault(); blow(); } } });
 const muteBtn = $('#mute'); const setMuteUI = () => { muteBtn.textContent = audio.muted ? '♪̸' : '♪'; muteBtn.setAttribute('aria-label', audio.muted ? CFG.text.unmute : CFG.text.mute); muteBtn.setAttribute('aria-pressed', String(audio.muted)); };
 muteBtn.addEventListener('click', () => { audio.setMuted(!audio.muted); setMuteUI(); }); setMuteUI();
@@ -911,7 +911,7 @@ $('#wish .t').textContent = CFG.text.wishTitle; resetWishUI();
 if (!SR && (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) $('#mic').hidden = true;
 
 // test / automation API
-window.__film = { seek: T => seek(T), skip, blow, state: S, q, gl: GL, timeline: TL, pause: p => (paused = p), layers, R, view, clips: CLIPS, boy: () => boyPlace(), anchor, jessiAt, snowAt, PLACE, get fw() { return fw; }, msgBox: () => S.msgBox };
+window.__film = { audio, seek: T => seek(T), skip, blow, state: S, q, gl: GL, timeline: TL, pause: p => (paused = p), layers, R, view, clips: CLIPS, boy: () => boyPlace(), anchor, jessiAt, snowAt, PLACE, get fw() { return fw; }, msgBox: () => S.msgBox };
 
 // ---------------------------------------------------------------- start (after the fonts the sky message is made of)
 initSystems();
