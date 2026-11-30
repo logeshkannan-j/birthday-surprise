@@ -534,7 +534,8 @@ $("#mnx").addEventListener("click",()=>MZ.next());
 let filmPlaying=false,bdayHold=false;                          // (bdayHold: her songs wait while "Happy Birthday" plays at the end)
 const wantMusic=()=>on&&!filmPlaying&&!bdayHold&&!window.__albumOpen&&!openingClosed;
 function ensureMusic(){if(wantMusic()&&MZ.count>0&&!MZ.active)startMusic()}
-["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest("#mute"))return;ensureMusic()},{capture:true,passive:true}));
+// (phones only allow sound from the END of a tap – touchend / pointerup / click – so those count too: the song starts on her FIRST tap)
+["pointerdown","pointerup","touchstart","touchend","click","keydown"].forEach(ev=>addEventListener(ev,e=>{if(e.target&&e.target.closest&&e.target.closest("#mute"))return;ensureMusic()},{capture:true,passive:true}));
 $("#mute").addEventListener("click",()=>{on=!on;on?ensureMusic():stopMusic();Bday.setAudio(on);$("#mute").textContent=on?"Sound on":"Sound off";$("#mute").setAttribute("aria-pressed",on)});
 
 // ---- the end: a cake with one candle. "Happy Birthday" plays (birthday.js, made by the page itself), the words light up one by one,

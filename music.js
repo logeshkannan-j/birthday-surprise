@@ -27,19 +27,28 @@
   // true only while a song is really sounding (a play() that the browser blocked does not count, so the next tap retries it)
   Object.defineProperty(M, 'active', { get() { return !!(playing && el && !el.paused); } });
   M.level = () => (el ? el.volume : 0);
+  // Can this browser change a song's volume? iPhones and iPads cannot (the volume always stays at 100 %), so there a fade
+  // would never end and the song would keep playing under the film: on those the song is simply paused instead.
+  let canVol = null;
+  const volOK = e => {
+    if (canVol === null) { try { const v = e.volume, t = v > 0.5 ? 0.3 : 0.7; e.volume = t; canVol = Math.abs(e.volume - t) < 0.02; e.volume = v; } catch (x) { canVol = false; } }
+    return canVol;
+  };
   // quieter while she speaks to the candle (so her voice can be heard), back to normal afterwards
   M.duck = on => {
     VOL = on ? 0.14 : 0.85;
     if (!el || !playing) return;
     clearInterval(fade); const e = el;
+    if (!volOK(e)) { if (on) e.pause(); else if (e.paused) e.play().catch(() => {}); return; }   // (no volume control: quiet = paused)
     fade = setInterval(() => { const d = VOL - e.volume; if (Math.abs(d) < 0.04) { e.volume = VOL; clearInterval(fade); } else e.volume = Math.min(1, Math.max(0, e.volume + Math.sign(d) * 0.05)); }, 60);
   };
   M.stop = slow => {
     if (!playing) return; playing = false;
     if (!el) return;
     const e = el; clearInterval(fade);
-    if (!slow) { e.pause(); return; }
+    if (!slow || !volOK(e)) { e.pause(); return; }
     fade = setInterval(() => { e.volume = Math.max(0, e.volume - 0.06); if (e.volume <= 0.001) { clearInterval(fade); e.pause(); } }, 90);
+    setTimeout(() => { if (!playing && !e.paused) { clearInterval(fade); e.pause(); } }, 1800);   // (a fade always ends in silence)
   };
   M.next = () => { if (playing) begin(idx + 1); };
   if (Array.isArray(window.SONGS)) setSongs(window.SONGS);
