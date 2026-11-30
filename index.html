@@ -777,9 +777,14 @@ async function openEnv(){
   try{
     if(!CONFIG.DEV_PREVIEW&&!openingComplete){                      // (once she has opened it in time, Replay needs no new check)
       const response=await fetch("/_opening-window",{cache:"no-store"});
+      const result=await response.json().catch(()=>({}));
+      if(typeof result.now==="number")skew=result.now-Date.now();      // (the server's clock decides, not her phone's)
+      if(result.early){                                                // too early is not "closed": wait for 12:00
+        $("#hint").textContent=result.wait<60000?"Almost… it opens in a moment ✨":"It opens at 12:00 midnight ✨";
+        if(result.wait<60000){clearTimeout(earlyT);earlyT=setTimeout(openEnv,result.wait+400)}
+        return}
       if(response.status===410){closeOpening();return}
       if(!response.ok)throw new Error("Opening window verification failed");
-      const result=await response.json();
       if(result.allowed!==true){closeOpening();return}
     }
   }catch(error){$("#hint").textContent="I couldn’t verify the opening time. Check your connection and try again.";return}
@@ -829,14 +834,19 @@ $$("#apanel [data-a]").forEach(b=>b.addEventListener("click",()=>{adm.hidden=tru
 // ---- countdown gate (client-side only: not a security feature)
 const T=Date.parse(CONFIG.unlock);
 const OPEN_WINDOW_MS=30000,OPEN_DEADLINE=T+OPEN_WINDOW_MS;
+// her clock, corrected by the server's (a phone a few seconds fast or slow must not close – or miss – the window)
+let skew=0,earlyT=0;const now=()=>Date.now()+skew;
 function closeOpening(){if(openingClosed||openingComplete)return;openingClosed=true;clearTimeout(openT);H.classList.add("closed");go("expired")}
-function canOpen(){if(CONFIG.DEV_PREVIEW||openingComplete)return true;if(openingClosed||Date.now()>=OPEN_DEADLINE){closeOpening();return false}return true}
-function updateOpeningWindow(){if(openingClosed||openingComplete)return;const remaining=OPEN_DEADLINE-Date.now();if(remaining<=0){closeOpening();return}
+function canOpen(){if(CONFIG.DEV_PREVIEW||openingComplete)return true;if(openingClosed||now()>=OPEN_DEADLINE){closeOpening();return false}return true}
+function updateOpeningWindow(){if(openingClosed||openingComplete)return;const remaining=OPEN_DEADLINE-now();if(remaining<=0){closeOpening();return}
   $("#openSeconds").textContent=Math.ceil(remaining/1000);openT=setTimeout(updateOpeningWindow,Math.min(1000,remaining))}
 function beginOpeningWindow(){$("#openTimer").hidden=false;updateOpeningWindow()}
-function tick(){const d=T-Date.now();if(d<=0){if(Date.now()>=OPEN_DEADLINE){closeOpening();return}go(0);beginOpeningWindow();return}
+function tick(){const d=T-now();if(d<=0){if(now()>=OPEN_DEADLINE){closeOpening();return}go(0);beginOpeningWindow();return}
   $("#cd").textContent=Math.floor(d/864e5);$("#ch").textContent=Math.floor(d/36e5)%24;$("#cm").textContent=Math.floor(d/6e4)%60;$("#cs").textContent=Math.floor(d/1e3)%60;cdT=setTimeout(tick,1000)}
-if(CONFIG.DEV_PREVIEW)go(0);else if(Date.now()>=OPEN_DEADLINE)closeOpening();else if(Date.now()>=T){go(0);beginOpeningWindow()}else{go("c");tick()}
+// first ask the server for the real time (max 1.5 s), then decide what to show
+function route(){if(CONFIG.DEV_PREVIEW)go(0);else if(now()>=OPEN_DEADLINE)closeOpening();else if(now()>=T){go(0);beginOpeningWindow()}else{go("c");tick()}}
+if(CONFIG.DEV_PREVIEW)route();else{let routed=false;const once=()=>{if(!routed){routed=true;route()}};setTimeout(once,1500);
+  fetch("/_opening-window",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(typeof j.now==="number"&&!routed)skew=j.now-Date.now()}).catch(()=>{}).finally(once)}
 </script>
 <script type="module" src="guide.js"></script>
 

@@ -36,11 +36,14 @@ export default function proxy(request: Request): Response | undefined {
       return new Response(null, { status: 405, headers: { "Cache-Control": NO_STORE } });
     }
 
+    // "too early" is NOT "closed": before midnight the page just waits (her phone clock may be a few seconds fast, or
+    // someone is testing from the admin panel). `now` lets the page correct her clock. Only after the window: 410.
     const allowed = now >= UNLOCK_AT && now < OPEN_UNTIL;
+    const early = now < UNLOCK_AT;
     return Response.json(
-      { allowed },
+      { allowed, early, now, wait: early ? UNLOCK_AT - now : 0 },
       {
-        status: allowed ? 200 : 410,
+        status: allowed || early ? 200 : 410,
         headers: { "Cache-Control": NO_STORE },
       },
     );
