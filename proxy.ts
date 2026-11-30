@@ -16,22 +16,6 @@ function page(body: string, status = 200): Response {
   });
 }
 
-function countdownPage(): string {
-  return `<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>A little surprise is waiting</title>
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;color:#fdeef2;background:radial-gradient(ellipse at 50% 20%,#2b1740,#120a1d 75%);font:16px/1.6 system-ui,sans-serif}
-main{max-width:34rem}h1{font:italic 400 clamp(2.4rem,9vw,3.8rem)/1.06 Georgia,serif}p{color:#c9b3d6}.timer{font:400 3rem/1 Georgia,serif;color:#f3c978}
-</style>
-<main><p>For Helensnowfia</p><h1>Something gentle is waiting for December 1.</h1><p class="timer" id="timer" role="timer" aria-live="polite"></p><p>When the countdown ends, you’ll have 30 seconds to open the surprise.</p></main>
-<script>
-const unlockAt=${UNLOCK_AT};
-function update(){const seconds=Math.max(0,Math.ceil((unlockAt-Date.now())/1000));const days=Math.floor(seconds/86400),hours=Math.floor(seconds/3600)%24,minutes=Math.floor(seconds/60)%60,rest=seconds%60;document.getElementById("timer").textContent=days+"d "+hours+"h "+minutes+"m "+rest+"s";if(seconds===0){location.reload();return}setTimeout(update,1000)}
-update();
-</script></html>`;
-}
-
 function closedPage(): string {
   return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,7 +46,10 @@ export default function proxy(request: Request): Response | undefined {
     );
   }
 
-  if (now >= UNLOCK_AT && now < OPEN_UNTIL) return;
+  // Before midnight the normal page loads (its own countdown with Snowki, Jessi, the songs and the
+  // admin panel), and during the 30-second window everything works as usual. Opening the envelope is
+  // still checked by /_opening-window above, so it can only happen inside the window.
+  if (now < OPEN_UNTIL) return;
 
   const isDocument =
     request.headers.get("accept")?.includes("text/html") ||
@@ -70,12 +57,6 @@ export default function proxy(request: Request): Response | undefined {
     url.pathname.endsWith(".html") ||
     url.pathname === "/film" ||
     url.pathname === "/film/";
-
-  if (now < UNLOCK_AT) {
-    return isDocument
-      ? page(countdownPage())
-      : new Response(null, { status: 404, headers: { "Cache-Control": NO_STORE } });
-  }
 
   return isDocument
     ? page(closedPage(), 410)
