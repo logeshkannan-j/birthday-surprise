@@ -181,6 +181,8 @@ html.dawn .paper p.key{color:#b83a6f;border-color:#e58aa8;text-shadow:none}
 #s6 h1{max-width:34em}
 #s6 .btn{padding:12px 18px;font-size:14px}
 #s6 .row{gap:8px;flex-wrap:nowrap}
+#openTimer{font-size:13px;color:var(--soft);margin:0}
+html.closed #gd,html.closed #gdHit,html.closed #gdPup,html.closed #gdDream,html.closed #gdSay,html.closed #gdSayJ,html.closed #gdAsk,html.closed #star,html.closed #mute,html.closed #mus{display:none!important}
 /* 3D candle: one tidy text panel at the bottom on a soft scrim, one caption line */
 body.has3d #s6::before{content:"";position:fixed;left:0;right:0;bottom:0;height:min(46vh,340px);background:linear-gradient(rgba(14,6,24,0),rgba(14,6,24,.55) 45%,rgba(14,6,24,.8));pointer-events:none;z-index:-1}
 body.has3d #s6 h1{font-size:clamp(1.35rem,4.2vw,1.9rem)!important;max-width:22em;text-shadow:0 2px 14px rgba(0,0,0,.55)}
@@ -311,9 +313,11 @@ html.guide .s[data-n="1"] .bear,html.guide .s[data-n="4"] .bear,html.guide .s[da
 <section class="s" data-n="c"><p class="eye">For <span class="to"></span></p><h1>Something gentle is waiting for <em>December 1.</em></h1>
   <div class="cd" role="timer"><div><b id="cd">0</b><small>days</small></div><div><b id="ch">0</b><small>hours</small></div><div><b id="cm">0</b><small>minutes</small></div><div><b id="cs">0</b><small>seconds</small></div></div></section>
 
+<section class="s" data-n="expired" role="alert"><p class="eye">For <span class="to"></span></p><h1>This surprise has closed.</h1><p class="sub">The 30-second window has passed, so it can’t be opened anymore.</p></section>
+
 <section class="s" data-n="0"><p class="eye">A little wish, from a distance</p><h1><span class="to"></span></h1><p class="sub" style="font:italic 1.2rem 'Instrument Serif',serif;margin-top:-8px">from <span class="from"></span></p>
   <div class="env" id="env"><button id="seal" aria-label="Press and hold to open, or press Enter"></button></div>
-  <p class="sub" id="hint" style="margin:0">Press and hold the seal</p><button class="link" id="skip">Just open it</button></section>
+  <p class="sub" id="hint" style="margin:0">Press and hold the seal</p><p class="sub" id="openTimer" aria-live="polite" hidden>Open within <strong id="openSeconds">30</strong> seconds or this surprise will close.</p><button class="link" id="skip">Just open it</button></section>
 
 <section class="s" data-n="1">
   <svg class="bear sad" viewBox="0 0 120 130" width="120" height="130" aria-hidden="true"><use href="#bear"/></svg>
@@ -409,7 +413,7 @@ const ADMIN_PASSWORD="54321"; // readable in this file: a testing convenience, N
 // ================================================================
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const H=document.documentElement,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let timers=[],cdT=0,on=false,cur=null;
+let timers=[],cdT=0,on=false,cur=null,openingClosed=false,openingComplete=false,openingCheck=false,openT=0;
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 
 window.__scr=()=>({cur});
@@ -484,6 +488,7 @@ $("#mute").addEventListener("click",()=>{on=!on;on?startMusic():stopMusic();$("#
 
 // ---- navigation
 function go(n){
+  if(openingClosed&&n!=="expired")return;
   timers.forEach(clearTimeout);timers=[];S=[];cur=n;
   $$(".s").forEach(e=>e.classList.toggle("on",e.dataset.n==String(n)));
   H.classList.toggle("dawn",n===7);
@@ -678,7 +683,22 @@ function resetPast(){$("#pask").hidden=false;$("#pform").hidden=true;$("#phint")
 
 // ---- 0 envelope: press and hold
 const seal=$("#seal");let hr=0;
-function openEnv(){cancelAnimationFrame(hr);window.Guide&&Guide.on("open");$("#env").classList.add("open");later(()=>go(1),1000)}
+async function openEnv(){
+  if(openingCheck||!canOpen())return;
+  openingCheck=true;
+  try{
+    if(!CONFIG.DEV_PREVIEW){
+      const response=await fetch("/_opening-window",{cache:"no-store"});
+      if(response.status===410){closeOpening();return}
+      if(!response.ok)throw new Error("Opening window verification failed");
+      const result=await response.json();
+      if(result.allowed!==true){closeOpening();return}
+    }
+  }catch(error){$("#hint").textContent="I couldn’t verify the opening time. Check your connection and try again.";return}
+  finally{openingCheck=false}
+  if(!canOpen())return;
+  openingComplete=true;clearTimeout(openT);cancelAnimationFrame(hr);window.Guide&&Guide.on("open");$("#env").classList.add("open");later(()=>go(1),1000)
+}
 function hold(e){e.preventDefault();cancelAnimationFrame(hr);const t=performance.now();$("#hint").textContent="Keep holding…";window.Guide&&Guide.on("hold");
   (function tick(){const p=Math.min((performance.now()-t)/1200,1);seal.style.setProperty("--p",p*360+"deg");if(p>=1){openEnv();return}hr=requestAnimationFrame(tick)})()}
 function rel(){if($("#env").classList.contains("open"))return;if(hr)window.Guide&&Guide.on("release");cancelAnimationFrame(hr);hr=0;seal.style.setProperty("--p","0deg");$("#hint").textContent="Press and hold the seal"}
@@ -720,9 +740,15 @@ $$("#apanel [data-a]").forEach(b=>b.addEventListener("click",()=>{adm.hidden=tru
 
 // ---- countdown gate (client-side only: not a security feature)
 const T=Date.parse(CONFIG.unlock);
-function tick(){const d=T-Date.now();if(d<=0){go(0);return}
+const OPEN_WINDOW_MS=30000,OPEN_DEADLINE=T+OPEN_WINDOW_MS;
+function closeOpening(){if(openingClosed||openingComplete)return;openingClosed=true;clearTimeout(openT);H.classList.add("closed");go("expired")}
+function canOpen(){if(CONFIG.DEV_PREVIEW)return true;if(openingClosed||Date.now()>=OPEN_DEADLINE){closeOpening();return false}return true}
+function updateOpeningWindow(){if(openingClosed||openingComplete)return;const remaining=OPEN_DEADLINE-Date.now();if(remaining<=0){closeOpening();return}
+  $("#openSeconds").textContent=Math.ceil(remaining/1000);openT=setTimeout(updateOpeningWindow,Math.min(1000,remaining))}
+function beginOpeningWindow(){$("#openTimer").hidden=false;updateOpeningWindow()}
+function tick(){const d=T-Date.now();if(d<=0){if(Date.now()>=OPEN_DEADLINE){closeOpening();return}go(0);beginOpeningWindow();return}
   $("#cd").textContent=Math.floor(d/864e5);$("#ch").textContent=Math.floor(d/36e5)%24;$("#cm").textContent=Math.floor(d/6e4)%60;$("#cs").textContent=Math.floor(d/1e3)%60;cdT=setTimeout(tick,1000)}
-if(CONFIG.DEV_PREVIEW||Date.now()>=T)go(0);else{go("c");tick()}
+if(CONFIG.DEV_PREVIEW)go(0);else if(Date.now()>=OPEN_DEADLINE)closeOpening();else if(Date.now()>=T){go(0);beginOpeningWindow()}else{go("c");tick()}
 </script>
 <script type="module" src="guide.js"></script>
 
