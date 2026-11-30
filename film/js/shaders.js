@@ -11,6 +11,9 @@ vec2 rot2(vec2 d, float a) { float c = cos(a), s = sin(a); return vec2(d.x * c -
 vec2 proj(vec2 wp, float gy) { float f = pf(gy); return rot2((wp - camC(f)) * uS * zf(f), uRoll) + uScreen * 0.5; }
 vec2 unproj(vec2 sp, float gy) { float f = pf(gy); return rot2(sp - uScreen * 0.5, -uRoll) / (uS * zf(f)) + camC(f); }
 vec4 clipOf(vec2 sp) { return vec4(sp.x / uScreen.x * 2.0 - 1.0, 1.0 - sp.y / uScreen.y * 2.0, 0.0, 1.0); }
+// x*x - never pow(x, 2.0): on iPhones / iPads (Metal) pow() of a NEGATIVE number is NaN, which turned most of the sea into a flat
+// colour there (everything left of the sun's and the moon's column); desktop GPUs quietly compute x*x, so it only broke on phones
+float sq(float x) { return x * x; }
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash12(i), hash12(i + vec2(1, 0)), u.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), u.x), u.y); }
@@ -143,7 +146,7 @@ float baseY(float x) { return 1010.0 + (x + 300.0) * (-516.0 / 1045.0); }
 float solveGy(float sy) { float lo = HZ + 0.02, hi = 1700.0; for (int i = 0; i < 22; i++) { float m = 0.5 * (lo + hi); if (proj(vec2(uCam.x, m), m).y < sy) lo = m; else hi = m; } return 0.5 * (lo + hi); }
 vec3 waves(vec2 p, float t, float Z) {
   vec3 r = vec3(0.0);
-  // (the four short waves only show up close to the camera – the fade below hides them further out – so the water near the
+  // (the four short waves only show up close to the camera - the fade below hides them further out - so the water near the
   //  wall keeps a fine chop instead of a few big smooth blobs; that near water fills much of a tall phone screen)
   vec2 D[10] = vec2[10](vec2(0.94, 0.34), vec2(0.60, -0.80), vec2(-0.30, 0.95), vec2(0.85, 0.52), vec2(-0.70, 0.71), vec2(0.20, -0.98),
                         vec2(0.97, -0.24), vec2(-0.45, -0.89), vec2(0.71, 0.70), vec2(-0.93, 0.37));
@@ -171,7 +174,7 @@ void main() {
   vec2 p = vec2((wp.x - 800.0) * Z / 900.0, Z);
   float t = uTime;
   vec3 wv = waves(p, t, Z);
-  float g = exp(-pow((wp.x - uGustX) / 190.0, 2.0)) * uGustA;                          // a gust travelling across the water
+  float g = exp(-sq((wp.x - uGustX) / 190.0)) * uGustA;                          // a gust travelling across the water
   vec2 gn = vec2(vnoise(p * 1.7 + t * 1.3) - 0.5, vnoise(p * 1.9 - t * 1.1 + 4.0) - 0.5) * g * 0.9;
   vec3 n = normalize(vec3(-wv.y - gn.x, 1.0, -wv.z - gn.y));
   vec3 v = normalize(vec3(0.0, -1.7, Z));
@@ -188,12 +191,12 @@ void main() {
   // sun glitter: a column under the sun that widens towards us, broken into sparkles by the wave normals
   vec3 sdir = normalize(vec3((uSun.x - wp.x) / (Z * 30.0 + 260.0), max(0.015, (HZ - uSun.y) / 700.0), 1.0));
   float spec = pow(clamp(dot(r, sdir), 0.0, 1.0), 420.0) * 7.0;
-  float col2 = exp(-pow((wp.x - uSun.x) / (20.0 + (gy - HZ) * 0.85), 2.0));
+  float col2 = exp(-sq((wp.x - uSun.x) / (20.0 + (gy - HZ) * 0.85)));
   col += sunCol() * (spec * (0.4 + col2) + col2 * 0.16 * (0.6 + 0.4 * sin(p.x * 3.0 + t * 2.0))) * uSunVis * day;
   if (uMoon.z > 0.0) {
     vec3 mdir = normalize(vec3((uMoon.x - wp.x) / (Z * 30.0 + 260.0), max(0.015, (HZ - uMoon.y) / 700.0), 1.0));
     float mspec = pow(clamp(dot(r, mdir), 0.0, 1.0), 260.0) * 6.0;
-    float mcol = exp(-pow((wp.x - uMoon.x) / (12.0 + (gy - HZ) * 0.55), 2.0));
+    float mcol = exp(-sq((wp.x - uMoon.x) / (12.0 + (gy - HZ) * 0.55)));
     col += vec3(0.92, 0.92, 1.0) * (mspec * (0.25 + mcol * 1.4) + mcol * 0.05 * (0.5 + 0.5 * sin(p.x * 3.0 + t * 2.0))) * uMoon.z;
   }
   // reflections of fireworks, lanterns, lights and stars, broken up by the waves
@@ -222,7 +225,7 @@ void main() {
     vec4 rp = uRip[i]; if (rp.w <= 0.0) continue;
     float age = t - rp.z; if (age < 0.0) continue;
     float d = length((p - rp.xy) * vec2(1.0, 0.55)), R = age * 2.3;
-    glowAcc += (exp(-pow((d - R) / (0.55 + age * 0.18), 2.0)) + 0.6 * exp(-pow((d - R * 0.6) / 0.4, 2.0))) * exp(-age * 0.42) * rp.w + exp(-d * d / 3.0) * exp(-age * 1.2) * rp.w;
+    glowAcc += (exp(-sq((d - R) / (0.55 + age * 0.18))) + 0.6 * exp(-sq((d - R * 0.6) / 0.4))) * exp(-age * 0.42) * rp.w + exp(-d * d / 3.0) * exp(-age * 1.2) * rp.w;
   }
   float spark = step(0.86, hash12(floor(p * vec2(3.0, 6.0)) + floor(t * 3.0)));
   vec3 pk = vec3(0.40, 1.0, 0.86);
