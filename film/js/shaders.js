@@ -143,10 +143,13 @@ float baseY(float x) { return 1010.0 + (x + 300.0) * (-516.0 / 1045.0); }
 float solveGy(float sy) { float lo = HZ + 0.02, hi = 1700.0; for (int i = 0; i < 22; i++) { float m = 0.5 * (lo + hi); if (proj(vec2(uCam.x, m), m).y < sy) lo = m; else hi = m; } return 0.5 * (lo + hi); }
 vec3 waves(vec2 p, float t, float Z) {
   vec3 r = vec3(0.0);
-  vec2 D[6] = vec2[6](vec2(0.94, 0.34), vec2(0.60, -0.80), vec2(-0.30, 0.95), vec2(0.85, 0.52), vec2(-0.70, 0.71), vec2(0.20, -0.98));
-  float L[6] = float[6](11.0, 6.5, 4.1, 2.6, 1.6, 1.0);
-  for (int i = 0; i < 6; i++) {
-    float k = 6.2832 / L[i], w = sqrt(9.8 * k), fade = smoothstep(0.0, 1.0, L[i] / (0.016 * Z + 0.04));
+  // (the four short waves only show up close to the camera – the fade below hides them further out – so the water near the
+  //  wall keeps a fine chop instead of a few big smooth blobs; that near water fills much of a tall phone screen)
+  vec2 D[10] = vec2[10](vec2(0.94, 0.34), vec2(0.60, -0.80), vec2(-0.30, 0.95), vec2(0.85, 0.52), vec2(-0.70, 0.71), vec2(0.20, -0.98),
+                        vec2(0.97, -0.24), vec2(-0.45, -0.89), vec2(0.71, 0.70), vec2(-0.93, 0.37));
+  float L[10] = float[10](11.0, 6.5, 4.1, 2.6, 1.6, 1.0, 0.63, 0.40, 0.25, 0.16);
+  for (int i = 0; i < 10; i++) {
+    float k = 6.2832 / L[i], w = sqrt(9.8 * k), fade = smoothstep(0.0, 1.0, L[i] / ((i < 6 ? 1.0 : 1.8) * (0.016 * Z + 0.04)));
     float a = 0.045 * L[i] * uWaveA * fade, ph = k * dot(D[i], p) - w * t + float(i) * 1.7;
     float s = sin(ph), c = cos(ph);
     r.x += a * s; r.y += a * k * D[i].x * c; r.z += a * k * D[i].y * c;

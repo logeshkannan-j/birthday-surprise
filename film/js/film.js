@@ -178,11 +178,13 @@ function revNow() { const sc = S.scene; if (!sc || !sc.rev) return false; if (sc
 function anchor(name, portrait) {
   const bp = boyPlace(), hp = helenPlace(), hf = helenW(1, -37.5), hc = helenW(0.5, -20), sp = snowAt(S.T), snc = [sp.x, sp.y - 55 * SN * us(sp.gy)], jp = jessiAt(S.T);
   switch (name) {
-    case 'wide': return portrait ? { x: hc[0] + 40, y: hc[1] - 70, gy: HS.gy, zk: 0.9 } : { x: 560, y: 520, zk: 0.94 };
-    case 'trioBack': { const cx = (hc[0] + jp.x) / 2; return portrait ? { x: cx - 8, y: hc[1] - 8, gy: HS.gy, zk: 0.82 } : { x: cx + 40, y: hc[1] - 16, gy: HS.gy }; }
+    // (portrait: a phone screen is tall and narrow, so these wide shots lean towards the sea and up a little – more water and
+    //  sky, less empty promenade floor at the bottom, and Helen is never cut by the edge of the frame)
+    case 'wide': return portrait ? { x: hc[0], y: hc[1] - 110, gy: HS.gy, zk: 0.95 } : { x: 560, y: 520, zk: 0.94 };
+    case 'trioBack': { const cx = (hc[0] + jp.x) / 2; return portrait ? { x: cx - 30, y: hc[1] - 40, gy: HS.gy, zk: 0.86 } : { x: cx + 40, y: hc[1] - 16, gy: HS.gy }; }
     case 'pairBack': { const cx = (snc[0] + jp.x) / 2; return portrait ? { x: cx - 30, y: snc[1] - 4, gy: sp.gy, zk: 0.85 } : { x: cx - 30, y: snc[1] - 12, gy: sp.gy }; }
     case 'treeMan': { const c = boyHead(bp, 30); return portrait ? { x: c[0] + 4, y: c[1] - 6, gy: bp.y, zk: 0.9 } : { x: c[0] + 34, y: c[1] - 14, gy: bp.y }; }
-    case 'treeManClose': return portrait ? { x: PLACE.tree.x - 50, y: PLACE.tree.y - 108, zk: 0.82 } : { x: PLACE.tree.x - 110, y: PLACE.tree.y - 80 };
+    case 'treeManClose': return portrait ? { x: PLACE.tree.x - 40, y: PLACE.tree.y - 120, gy: PLACE.tree.y, zk: 0.7 } : { x: PLACE.tree.x - 110, y: PLACE.tree.y - 80 };   // (portrait: aimed at the tree's own depth, so he and the trunk are really in the shot)
     case 'snowFace': return portrait ? { x: lerp(hc[0], jp.x, 0.5) - 6, y: lerp(hf[1], snc[1], 0.5) + 6, gy: sp.gy, zk: 0.6 } : { x: snc[0] + 24, y: snc[1] - 4, gy: sp.gy };   // (portrait: all three, nobody sliced by the frame edge)
     case 'otsHelen': { const c = local2world(bp, 0, -60); return portrait ? { ...anchor('snowTrack', true), zk: 0.6 } : { x: lerp(hc[0], c[0], 0.5) + 10, y: lerp(hc[1], c[1], 0.45) - 8, gy: lerp(HS.gy, bp.y, 0.5) }; }
     case 'helenTurn': return portrait ? { x: hf[0] + 34, y: hf[1] + 16, gy: HS.gy, zk: 0.9 } : { x: hf[0] + 24, y: hf[1] + 14, gy: HS.gy };
@@ -207,7 +209,7 @@ function anchor(name, portrait) {
     case 'helenFace': return portrait ? { x: hf[0] - 6, y: hf[1] + 4, gy: HS.gy, zk: 1.05 } : { x: hf[0] + 5, y: hf[1] + 1, gy: HS.gy };
     case 'skyWide': return portrait ? { x: 190, y: 330, zk: 0.7 } : { x: 520, y: 320 };   // (portrait: a little wider so she stays in the sky shot)
     case 'finalMed': { const c = local2world(bp, 0, -60); return portrait ? { x: hc[0] + 40, y: hc[1] - 30, gy: HS.gy, zk: 0.75 } : { x: lerp(hc[0], c[0], 0.42), y: lerp(hc[1], c[1], 0.3) - 40, gy: lerp(HS.gy, bp.y, 0.3) }; }
-    case 'finalWide': return portrait ? { x: 500, y: 470, zk: 0.64 } : { x: 620, y: 460 };
+    case 'finalWide': return portrait ? { x: 420, y: 420, zk: 0.72 } : { x: 620, y: 460 };
   }
   return { x: 800, y: 500 };
 }
