@@ -254,6 +254,7 @@ html.dawn #mus{color:#7a5a80;border-color:rgba(90,40,90,.3);background:rgba(255,
 /* Snowki the guide (guide.js): a canvas over the page, a hit area that follows him, a speech bubble */
 #gd{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
 #gdHit{position:fixed;left:0;top:0;z-index:6;border:0;padding:0;margin:0;background:none;cursor:grab;touch-action:none;border-radius:40%;-webkit-tap-highlight-color:transparent}
+html.onseal #gdHit,html.onseal #gdPup,html.onseal #gdDream{pointer-events:none}   /* on the envelope screen the dogs never block the seal */
 #gdHit:focus-visible{outline:2px dashed var(--gold);outline-offset:2px}
 #gdSay{position:fixed;left:0;top:0;z-index:6;max-width:min(260px,76vw);padding:7px 14px 8px;border-radius:16px;background:rgba(255,250,252,.95);color:#4a2550;font:600 1.18rem/1.2 Caveat,cursive;box-shadow:0 8px 24px -8px rgba(0,0,0,.5);pointer-events:none;opacity:0;transition:opacity .35s;--tx:50%}
 #gdSay.on{opacity:1}#gdSay::after{content:"";position:absolute;left:var(--tx);bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:rgba(255,250,252,.95)}
@@ -570,7 +571,7 @@ function go(n){
   if(openingClosed&&n!=="expired")return;
   timers.forEach(clearTimeout);timers=[];S=[];cur=n;
   $$(".s").forEach(e=>e.classList.toggle("on",e.dataset.n==String(n)));
-  H.classList.toggle("dawn",n===7);
+  H.classList.toggle("dawn",n===7);H.classList.toggle("onseal",n===0);
   $$(".dots i").forEach((d,i)=>d.classList.toggle("a",i===n));$(".dots").hidden=(n==="c");
   if(n===7)Bday.hold();else Bday.stop();                       // (her songs must not start under "Happy Birthday")
   applyTod();setMode(n===7?"dawn":n==="c"?"tod":"night");film(n===6);chip();
